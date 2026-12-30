@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anta News</title>
+<style>
+:root{--red:#b3121f;--bg:#f3f4f6;--card:#fff;--fg:#16181c;--mut:#656c75;--line:#e1e4e8;--link:#b3121f;--fs:16px;color-scheme:light}
+[data-theme=dark]{--bg:#101215;--card:#1a1d22;--fg:#eceef1;--mut:#9da5af;--line:#2d323a;--link:#ff828a;color-scheme:dark}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.6 system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+button,input,textarea,select{font:inherit;color:inherit}
+button,select,input[type=checkbox]{cursor:pointer}
+:focus-visible{outline:3px solid #f0a202;outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;box-shadow:0 2px 10px #0003}
+.bar,nav,main{width:100%;max-width:960px;margin:0 auto}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
+.logo{font:700 26px/1.1 Georgia,serif;cursor:pointer}
+.logo small{display:block;font:400 12px system-ui,sans-serif;opacity:.85;margin-top:4px}
+#burger{width:44px;height:44px;border:0;border-radius:8px;background:#ffffff1f;color:#fff;font-size:22px}
+nav{position:relative;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:0 8px}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:#ffffffc7;padding:9px 10px;font-size:13px;font-weight:700}
+nav button.on{color:#fff;border-color:#fff}
+#menu{position:fixed;inset:0;z-index:10;background:#0008}
+.panel{position:absolute;top:0;right:0;bottom:0;width:min(300px,85vw);overflow-y:auto;background:var(--card);color:var(--fg);padding:16px}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.panel h3{margin:0;font-family:Georgia,serif}
+.item{border-top:1px solid var(--line);padding:16px 0}
+.item b{display:block;margin-bottom:8px}
+.step{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:center;text-align:center}
+main{flex:1;padding:16px}
+.btn{display:inline-flex;justify-content:center;align-items:center;min-height:42px;padding:8px 16px;border:1px solid var(--red);border-radius:8px;background:var(--red);color:#fff;font-size:.9rem;font-weight:600}
+.alt{background:transparent;border-color:var(--line);color:var(--fg)}
+.wide{width:100%}
+h1,h2{font-family:Georgia,serif;line-height:1.25;margin:0 0 8px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:16px}
+article{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.hero{grid-column:1/-1}
+.pic{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--line)}
+.blank{display:grid;place-items:center;color:var(--mut);font:700 1.4rem Georgia,serif}
+.text{display:flex;flex-direction:column;flex:1;padding:14px}
+.text h2{font-size:1.2rem}
+.hero h2{font-size:1.7rem}
+.text p{margin:8px 0 14px;color:var(--mut)}
+.meta,figcaption{color:var(--mut);font-size:.8rem}
+.tag{color:var(--link);font-weight:700;margin-right:10px}
+.actions{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
+.actions .btn:first-child{flex:1 1 100%}
+.actions .btn{flex:1}
+.full{max-width:700px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;overflow-wrap:anywhere}
+.full>h1{margin-top:16px;font-size:1.8rem}
+figure{margin:16px 0}
+figure .pic{border-radius:8px}
+a{color:var(--link)}
+label{display:block;margin:16px 0 6px;font-weight:600;font-size:.9rem}
+input:not([type=checkbox]),textarea,select,#isi{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{resize:vertical}
+#isi{min-height:220px}
+.tools{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+.tools .btn{flex:none;padding:6px 12px}
+.check{display:flex;gap:10px;align-items:center}
+.check input{width:20px;height:20px;accent-color:var(--red)}
+.row{display:flex;gap:8px;margin-top:16px}
+.row .btn{flex:1}
+.admin{margin:0 0 16px}
+dialog{width:min(340px,92vw);padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg)}
+dialog::backdrop{background:#0009}
+footer{text-align:center;color:var(--mut);font-size:.8rem;padding:20px;border-top:1px solid var(--line)}
+main{touch-action:pan-y pinch-zoom;overflow-x:clip}
+.from-right{animation:r .25s ease-out}.from-left{animation:l .25s ease-out}
+@keyframes r{from{transform:translateX(40px);opacity:0}}
+@keyframes l{from{transform:translateX(-40px);opacity:0}}
+nav button{position:relative;border-bottom:0;padding-bottom:12px}
+nav button::after,footer button::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;background:currentColor;transform:scaleX(0);transition:transform .25s}
+nav button.on::after{transform:scaleX(1)}
+article,.btn,article .pic{transition:transform .25s,box-shadow .25s,filter .25s,border-color .25s}
+article{position:relative}
+article::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .3s}
+@media(hover:hover){
+ nav button:hover::after,footer button:hover::after{transform:scaleX(1)}
+ article:hover{transform:translateY(-4px);box-shadow:0 10px 24px #0002}
+ article:hover::after{transform:scaleX(1)}
+ article:hover img.pic{transform:scale(1.03)}
+ .btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+}
+article:active::after{transform:scaleX(1)}
+.btn:active{transform:scale(.97)}
+article .pic{position:relative;z-index:0}
+footer{text-align:left;background:#17191c;color:#c5cad1;border:0;border-top:4px solid var(--red);padding:28px 16px;font-size:.9rem}
+.foot{max-width:928px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:24px}
+footer h4{margin:0 0 8px;color:#fff;font:700 1.1rem Georgia,serif}
+footer p{margin:0 0 6px}
+footer address{font-style:normal}
+footer a{color:#fff}
+.links{display:grid;grid-template-columns:1fr 1fr;justify-items:start}
+footer button{position:relative;background:none;border:0;color:inherit;padding:6px 8px}
+.copy{max-width:928px;margin:20px auto 0;padding-top:14px;border-top:1px solid #ffffff22;font-size:.8rem}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+#filters{width:100%;max-width:960px;margin:0 auto;padding:16px 16px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-top:10px}
+.chips button{flex:none;min-height:36px;padding:5px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:.85rem;font-weight:600}
+.chips button.on{background:var(--red);border-color:var(--red);color:#fff}
+#search{background:var(--card)!important}
+.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+.btn{gap:8px}
+#burger,#close{display:inline-flex;align-items:center;justify-content:center}
+.reader{max-width:720px;margin:0 auto}
+.reader>.full{max-width:none;margin:12px 0 0;padding:20px}
+.reader .full h1{font-size:1.9rem;line-height:1.2;margin:10px 0 12px}
+.badge{display:inline-block;background:var(--red);color:#fff;border-radius:4px;padding:2px 10px;font-size:.75rem;font-weight:700}
+.lead{font-size:1.1rem;color:var(--mut);margin:0 0 16px}
+.byline{display:flex;gap:12px;align-items:center;padding:12px 0;border-block:1px solid var(--line)}
+.avatar{flex:none;width:42px;height:42px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:700}
+#body{font:1.1rem/1.8 Georgia,serif;margin-top:18px}
+#body p,#body div{margin:0 0 1em}
+.related{margin-top:24px}
+.related h3{font-family:Georgia,serif;border-left:4px solid var(--red);padding-left:10px}
+.mini{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;cursor:pointer}
+.mini .pic{width:96px;flex:none;border-radius:6px;font-size:.7rem}
+.mini b{display:block;line-height:1.35;font-family:Georgia,serif}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+ <div class="bar"><div class="logo" id="logo">Anta News<small id="today"></small></div><button id="burger" aria-label="Buka menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
+ <nav id="tabs"></nav>
+</header>
+<div id="menu" hidden><div class="panel">
+ <div class="head"><h3>Menu</h3><button class="btn alt" id="close" aria-label="Tutup menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="item"><b>Tema website</b><button class="btn alt wide" id="themeBtn"></button></div>
+ <div class="item"><b>Ukuran font</b><div class="step"><button class="btn alt" id="minus" aria-label="Perkecil">A−</button><span id="size"></span><button class="btn alt" id="plus" aria-label="Perbesar">A+</button></div></div>
+ <div class="item"><b>Pengelola</b><button class="btn wide" id="adminBtn"></button></div>
+</div></div>
+<div id="filters">
+ <input type="search" id="search" placeholder="Cari berita..." aria-label="Cari berita">
+ <div class="chips" id="sorts" aria-label="Urutkan berita"></div>
+ <div class="chips" id="fcats" aria-label="Filter kategori"></div>
+</div>
+<main id="main"></main>
+<footer>
+<div class="foot">
+ <div><h4>Anta News</h4><p>Portal berita nasional dan internasional.</p><p>Didirikan: 30 Desember 1605</p></div>
+ <div><h4>Kategori</h4><div class="links"><button data-tab="Rekomendasi">Rekomendasi</button><button data-tab="Internasional">Internasional</button><button data-tab="Nasional">Nasional</button><button data-tab="Ekonomi">Ekonomi</button><button data-tab="Teknologi">Teknologi</button><button data-tab="Hukum">Hukum</button><button data-tab="Politik">Politik</button><button data-tab="Hiburan">Hiburan</button><button data-tab="Olahraga">Olahraga</button><button data-tab="Pendidikan">Pendidikan</button></div></div>
+ <div><h4>Contact</h4><address><p>Address: Old Road, No. 385, Mangga District, Ruba City.</p><p>Telp: <a href="tel:+2025450044">+202-5450-044</a></p></address></div>
+</div>
+<div class="copy">© 2026 Anta News. Hak cipta dilindungi. Versi 1.2</div>
+</footer>
+<dialog id="login">
+ <form method="dialog" id="loginForm">
+  <label for="pw">Password Admin</label>
+  <input type="password" id="pw" inputmode="numeric" required>
+  <p class="meta" id="err"></p>
+  <div class="row"><button type="button" class="btn alt" id="cancel">Batal</button><button class="btn">Masuk</button></div>
+ </form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const CATS = ["Rekomendasi","Internasional","Nasional","Ekonomi","Teknologi","Hukum","Politik","Hiburan","Olahraga","Pendidikan"];
+
+/* ===== PENYIMPANAN (ganti bagian ini saat memakai Firebase) ===== */
+const mem = {};
+const Store = {
+  get(k, d){ try{ return JSON.parse(localStorage.getItem("anta_"+k)) ?? d }catch{ return mem[k] ?? d } },
+  set(k, v){ mem[k]=v; try{ localStorage.setItem("anta_"+k, JSON.stringify(v)); return true }catch{ return false } }
+};
+
+let news = Store.get("news", null) || [
+ {id:1,title:"Contoh: Selamat datang di Anta News",summary:"Ini berita contoh. Sunting atau hapus lewat Admin Mode.",body:"Tekan <b>menu garis tiga</b>, pilih <b>Admin Mode</b>, lalu mulai menulis berita pertama Anda.",cat:"Nasional",rec:true,author:"Redaksi",img:"",cap:"",time:Date.now()},
+ {id:2,title:"Contoh: Berita teknologi kemarin",summary:"Contoh tampilan waktu untuk berita yang terbit kemarin.",body:"Isi berita contoh.",cat:"Teknologi",rec:false,author:"",img:"",cap:"",time:Date.now()-864e5}
+];
+news.forEach(n => n.body = n.body.replace("menu \u2630","menu garis tiga"));
+let mark = Store.get("mark","Sumber: Anta News");
+let tab = "Rekomendasi", admin = false, openId = null, editId = null;
+let listY = 0;
+let query = "", sort = "Terbaru", fcat = "";
+
+/* ===== BANTUAN ===== */
+const esc = s => String(s??"").replace(/[&<>"']/g, c => "&#"+c.charCodeAt(0)+";");
+const safeUrl = u => /^https?:\/\//i.test(u);
+
+// Hanya izinkan format teks dan tautan http(s)
+function clean(html){
+  const doc = new DOMParser().parseFromString(html,"text/html");
+  const walk = n => [...n.childNodes].map(c => {
+    if(c.nodeType===3) return esc(c.textContent);
+    if(c.nodeType!==1 || /^(SCRIPT|STYLE)$/.test(c.tagName)) return "";
+    const t = c.tagName.toLowerCase(), inner = walk(c);
+    if(t==="br") return "<br>";
+    if(t==="a"){ const h=c.getAttribute("href")||""; return safeUrl(h) ? `<a href="${esc(h)}" target="_blank" rel="noopener">${inner}</a>` : inner }
+    return ["b","i","u","strong","em","div","p"].includes(t) ? `<${t}>${inner}</${t}>` : inner;
+  }).join("");
+  return walk(doc.body);
+}
+
+function when(ts){
+  const d = new Date(ts), now = new Date();
+  const y = new Date(now.getFullYear(), now.getMonth(), now.getDate()-1);
+  const jam = d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+  if(d.toDateString()===now.toDateString()) return "Hari ini, "+jam;
+  if(d.toDateString()===y.toDateString()) return "Kemarin, "+jam;
+  return d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+", "+jam;
+}
+const photo = n => n.img ? `<img class="pic" src="${esc(n.img)}" alt="${esc(n.cap||n.title)}">` : "";
+const meta = n => `<div class="meta"><span class="tag">${esc(n.cat)}</span>${when(n.time)} <span style="margin-left:10px;white-space:nowrap"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ${(n.views||0).toLocaleString("id-ID")} kali dilihat</span></div>`;
+
+/* ===== TAMPILAN ===== */
+function render(){
+  const pos = $("tabs").scrollLeft;
+  $("tabs").innerHTML = CATS.map(c=>`<button data-tab="${c}" class="${c===tab?"on":""}">${c.toUpperCase()}</button>`).join("");
+  $("tabs").scrollLeft = pos;
+  const m = $("main");
+  const n = news.find(x=>x.id===openId);
+  $("filters").hidden = !!n;
+  const chip = (attr,val,label,on) => `<button data-${attr}="${val}" class="${on?"on":""}" aria-pressed="${on}">${label}</button>`;
+  $("sorts").innerHTML = ["Populer","Terbaru","Terlama"].map(x=>chip("sort",x,x,x===sort)).join("");
+  // Filter kategori hanya dipakai di Rekomendasi dan saat mencari
+  $("fcats").hidden = !query && tab!=="Rekomendasi";
+  $("fcats").innerHTML = ["",...CATS.slice(1)].map(c=>chip("fcat",c,c||"Semua kategori",c===fcat)).join("");
+  if(n){
+    const words = new DOMParser().parseFromString(n.body,"text/html").body.textContent.trim().split(/\s+/).length;
+    const writer = n.author || "Redaksi Anta News";
+    const related = news.filter(x=>x.id!==n.id).sort((a,b)=>(b.cat===n.cat)-(a.cat===n.cat) || b.time-a.time).slice(0,3);
+    m.innerHTML = `<div class="reader"><button class="btn alt" data-back><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Kembali</button>
+      <div class="full"><span class="badge">${esc(n.cat)}</span>
+      <h1>${esc(n.title)}</h1><p class="lead">${esc(n.summary)}</p>
+      <div class="byline"><span class="avatar">${esc([...writer][0].toUpperCase())}</span>
+        <div><b>${esc(writer)}</b><div class="meta">${when(n.time)}</div>
+        <div class="meta">${Math.max(1,Math.ceil(words/200))} menit baca, dilihat ${(n.views||0).toLocaleString("id-ID")} kali</div></div></div>
+      ${n.img?`<figure>${photo(n)}<figcaption>${esc(n.cap)}</figcaption></figure>`:""}
+      <div id="body">${clean(n.body)}</div>
+      ${admin?`<div class="row"><button class="btn alt" data-edit="${n.id}">Sunting</button><button class="btn alt" data-del="${n.id}">Hapus</button></div>`:""}</div>
+      ${related.length?`<section class="related"><h3>Berita lainnya</h3>${related.map(x=>`<button class="mini" data-read="${x.id}">${photo(x)||`<span class="pic blank">Anta</span>`}<span><b>${esc(x.title)}</b><span class="meta">${when(x.time)}</span></span></button>`).join("")}</section>`:""}</div>`;
+    return;
+  }
+  const q = query.toLowerCase();
+  const strip = h => new DOMParser().parseFromString(h,"text/html").body.textContent;
+  const list = news.filter(x => q
+      ? [x.title,x.summary,x.author,strip(x.body)].join(" ").toLowerCase().includes(q)
+      : tab==="Rekomendasi" ? x.rec : x.cat===tab)
+    .filter(x => (!q && tab!=="Rekomendasi") || !fcat || x.cat===fcat)
+    .sort((a,b) => sort==="Terlama" ? a.time-b.time
+      : sort==="Populer" ? (b.views||0)-(a.views||0) || b.time-a.time
+      : b.time-a.time);
+  // Di urutan Terbaru, rekomendasi terbaru menjadi berita utama
+  const hero = !q && sort==="Terbaru" && list.find(x=>x.rec);
+  const ordered = hero ? [hero, ...list.filter(x=>x!==hero)] : list;
+  m.innerHTML = (admin?`<div class="row admin"><button class="btn" data-new><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Buat berita</button><button class="btn alt" data-mark>Atur watermark</button></div>`:"")
+   + (ordered.length ? `<div class="grid">`+ordered.map((x,i)=>`<article class="${i?"":"hero"}">${photo(x)||`<div class="pic blank">Anta News</div>`}
+      <div class="text">${meta(x)}<h2>${esc(x.title)}</h2><p>${esc(x.summary)}</p>
+      <div class="actions"><button class="btn" data-read="${x.id}">Baca Selengkapnya</button>
+      ${admin?`<button class="btn alt" data-edit="${x.id}">Sunting</button><button class="btn alt" data-del="${x.id}">Hapus</button>`:""}</div></div></article>`).join("")+`</div>`
+   : `<div class="full">${query ? "Tidak ada berita yang cocok. Coba kata kunci atau kategori lain." : "Belum ada berita di kategori ini."}</div>`);
+}
+
+// Tombol kembali di HP kembali ke berita sebelumnya atau ke daftar
+addEventListener("popstate", e => {
+  openId = e.state?.id ?? null; render();
+  scrollTo(0, openId ? 0 : listY);
+});
+
+/* ===== PINDAH TAB ===== */
+function go(t){
+  const dir = CATS.indexOf(t) - CATS.indexOf(tab);
+  tab=t; openId=null; query=""; fcat=""; $("search").value=""; render();
+  const m=$("main"), nav=$("tabs"), on=nav.querySelector(".on");
+  m.classList.remove("from-left","from-right"); void m.offsetWidth;
+  if(dir) m.classList.add(dir>0?"from-right":"from-left");
+  nav.scrollTo({left:on.offsetLeft-(nav.clientWidth-on.offsetWidth)/2, behavior:"smooth"});
+}
+// Geser jari di daftar berita untuk berpindah tab
+let start=null;
+$("main").addEventListener("touchstart", e => {
+  start = e.touches.length===1 ? e.touches[0] : null;
+},{passive:true});
+$("main").addEventListener("touchend", e => {
+  if(!start || openId || $("isi")) return;
+  const dx=e.changedTouches[0].clientX-start.clientX, dy=e.changedTouches[0].clientY-start.clientY;
+  start=null;
+  if(Math.abs(dx)<60 || Math.abs(dx)<Math.abs(dy)*1.5) return;
+  const next=CATS[CATS.indexOf(tab)+(dx<0?1:-1)];
+  if(next) go(next);
+},{passive:true});
+
+/* ===== EDITOR ADMIN ===== */
+function editor(n){
+  editId = n?.id ?? null;
+  $("filters").hidden = true;
+  n = n || {title:"",summary:"",body:"",cat:"Nasional",rec:false,author:"",img:"",cap:""};
+  $("main").innerHTML = `<div class="full"><h2>${editId?"Sunting berita":"Buat berita"}</h2>
+  <label>Judul</label><input id="judul" value="${esc(n.title)}">
+  <label>Rangkuman</label><textarea id="rangkum" rows="3">${esc(n.summary)}</textarea>
+  <label>Isi berita</label>
+  <div class="tools">${[["removeFormat","Biasa"],["bold","<b>Bold</b>"],["italic","<i>Italic</i>"],["bi","<b><i>Italic-Bold</i></b>"],["underline","<u>Underline</u>"],["link","Tambah link"]].map(([c,t])=>`<button type="button" class="btn alt" data-cmd="${c}">${t}</button>`).join("")}</div>
+  <div id="isi" contenteditable="true">${clean(n.body)}</div>
+  <label>Foto (pilih file)</label><input type="file" id="file" accept="image/*">
+  <label>atau URL foto</label><input id="url" value="${esc(n.img)}">
+  <label>Keterangan foto</label><input id="cap" value="${esc(n.cap)}">
+  <label>Nama penulis (opsional)</label><input id="author" value="${esc(n.author)}">
+  <label>Kategori</label><select id="cat">${CATS.slice(1).map(c=>`<option ${c===n.cat?"selected":""}>${c}</option>`).join("")}</select>
+  <label class="check"><input type="checkbox" id="rec" ${n.rec?"checked":""}>Jadikan rekomendasi</label>
+  <div class="row"><button class="btn alt" data-back>Batal</button><button class="btn" data-save>${editId?"Simpan perubahan":"Rilis berita"}</button></div></div>`;
+  // Perkecil foto agar muat di penyimpanan browser
+  $("file").onchange = e => {
+    const f = e.target.files[0]; if(!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"), s = Math.min(1, 1000/img.width);
+      c.width = img.width*s; c.height = img.height*s;
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      $("url").value = c.toDataURL("image/jpeg",.75);
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(f);
+  };
+  scrollTo(0,0);
+}
+
+function format(cmd){
+  $("isi").focus();
+  if(cmd==="link"){
+    const sel = getSelection(), range = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    const u = prompt("Alamat link:","https://");
+    if(!u || !safeUrl(u)) return;
+    sel.removeAllRanges(); if(range) sel.addRange(range);
+    if(sel.isCollapsed) document.execCommand("insertHTML",false,`<a href="${esc(u)}">${esc(u)}</a>`);
+    else document.execCommand("createLink",false,u);
+  } else if(cmd==="bi"){
+    document.execCommand("bold"); document.execCommand("italic");
+  } else {
+    document.execCommand(cmd);
+    if(cmd==="removeFormat") document.execCommand("unlink");
+  }
+}
+
+function save(){
+  const data = {title:$("judul").value.trim(), summary:$("rangkum").value.trim(), body:clean($("isi").innerHTML),
+    img:$("url").value.trim(), cap:$("cap").value.trim(), author:$("author").value.trim(), cat:$("cat").value, rec:$("rec").checked};
+  if(!data.title || !data.summary || !$("isi").textContent.trim()) return alert("Judul, rangkuman, dan isi berita wajib diisi.");
+  const old = news.find(x=>x.id===editId);
+  if(old) Object.assign(old, data);
+  else news.push({id:Date.now(), time:Date.now(), ...data});
+  if(!Store.set("news",news)) alert("Berita hanya tersimpan sementara (penyimpanan penuh atau diblokir).");
+  tab = data.rec ? "Rekomendasi" : data.cat;
+  render();
+}
+
+/* ===== EVENT ===== */
+document.addEventListener("click", e => {
+  if(e.target.id==="menu") $("menu").hidden = true;
+  const b = e.target.closest("button"); if(!b) return;
+  const d = b.dataset;
+  if(d.tab){ go(d.tab); if(b.closest("footer")) scrollTo(0,0) }
+  else if(d.read){
+    openId=+d.read;
+    const x=news.find(x=>x.id===openId);
+    if(x && !admin){ x.views=(x.views||0)+1; Store.set("news",news) } // baca oleh admin tidak dihitung
+    if(!history.state?.id) listY=scrollY;
+    try{ history.pushState({id:openId},"") }catch{}
+    render(); scrollTo(0,0);
+  }
+  else if(d.sort){ sort=d.sort; render() }
+  else if("fcat" in d){ fcat=d.fcat; render() }
+  else if("back" in d){
+    if(openId && history.state?.id) history.back();
+    else { openId=null; render() }
+  }
+  else if("new" in d) editor();
+  else if(d.edit) editor(news.find(x=>x.id===+d.edit));
+  else if(d.del){ if(confirm("Hapus berita ini?")){ news=news.filter(x=>x.id!==+d.del); Store.set("news",news); render() } }
+  else if("mark" in d){ const t=prompt("Teks watermark tersembunyi:",mark); if(t!==null){ mark=t.trim(); Store.set("mark",mark) } }
+  else if(d.cmd) format(d.cmd);
+  else if("save" in d) save();
+});
+// Agar teks yang diblok tidak hilang saat tombol format ditekan
+document.addEventListener("mousedown", e => { if(e.target.closest("[data-cmd]")) e.preventDefault() });
+
+// Watermark tersembunyi: ikut tersalin saat teks berita dicopy
+document.addEventListener("copy", e => {
+  const text = getSelection().toString();
+  if(!openId || !mark || !text) return;
+  e.clipboardData.setData("text/plain", text+"\n\n"+mark);
+  e.preventDefault();
+});
+
+function theme(t){
+  document.documentElement.dataset.theme = t;
+  $("themeBtn").innerHTML = t==="dark" ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>Ganti ke terang' : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z"/></svg>Ganti ke gelap';
+  Store.set("theme",t);
+}
+function adminLabel(){ $("adminBtn").innerHTML = admin ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 017.5-2"/></svg>Keluar Admin Mode' : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Admin Mode' }
+function size(v){ v=Math.min(22,Math.max(13,+v)); $("size").textContent=v+" px"; document.documentElement.style.setProperty("--fs",v+"px"); Store.set("size",v) }
+
+$("burger").onclick = () => $("menu").hidden = !$("menu").hidden;
+$("logo").onclick = () => go("Rekomendasi");
+$("search").oninput = e => { query=e.target.value.trim(); openId=null; if($("isi")) return; render() };
+$("themeBtn").onclick = () => theme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+$("minus").onclick = () => size(Store.get("size",16)-1);
+$("plus").onclick = () => size(+Store.get("size",16)+1);
+$("close").onclick = () => $("menu").hidden = true;
+$("today").textContent = new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+$("adminBtn").onclick = () => {
+  $("menu").hidden = true;
+  if(admin){ admin=false; adminLabel(); render() }
+  else { $("pw").value=""; $("err").textContent=""; $("login").showModal() }
+};
+$("cancel").onclick = () => $("login").close();
+$("loginForm").onsubmit = e => {
+  if($("pw").value!=="334455"){ e.preventDefault(); $("err").textContent="Password salah. Coba lagi."; return }
+  admin=true; openId=null; adminLabel(); render();
+};
+
+theme(Store.get("theme","light")); size(Store.get("size",16)); adminLabel(); render();
+</script>
+</body>
+</html>
