@@ -64,7 +64,7 @@ textarea{resize:vertical}
 .check input{width:20px;height:20px;accent-color:var(--red)}
 .row{display:flex;gap:8px;margin-top:16px}
 .row .btn{flex:1}
-.admin{margin:0 0 16px}
+.admin{margin:0 0 16px;flex-wrap:wrap}
 dialog{width:min(340px,92vw);padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg)}
 dialog::backdrop{background:#0009}
 footer{text-align:center;color:var(--mut);font-size:.8rem;padding:20px;border-top:1px solid var(--line)}
@@ -120,6 +120,19 @@ footer button{position:relative;background:none;border:0;color:inherit;padding:6
 .mini{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;cursor:pointer}
 .mini .pic{width:96px;flex:none;border-radius:6px;font-size:.7rem}
 .mini b{display:block;line-height:1.35;font-family:Georgia,serif}
+#promo{width:100%;max-width:960px;margin:0 auto;padding:16px 16px 0}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:12px}
+.slide{position:relative;flex:0 0 100%;scroll-snap-align:start}
+.slide span{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 10px;color:#fff;font-weight:600;background:linear-gradient(transparent,#000c)}
+.dots{display:flex;justify-content:center;margin-top:6px}
+.dots button{width:24px;height:24px;border:0;background:none;padding:0}
+.dots button::before{content:"";display:block;width:8px;height:8px;margin:auto;border-radius:9px;background:var(--line)}
+.dots button.on::before{width:20px;background:var(--red)}
+.banner img{display:block;width:100%;height:auto;max-height:220px;object-fit:cover;border-radius:12px;margin-top:8px}
+.slot{display:flex;gap:10px;align-items:center;margin:10px 0}
+.slot img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.slot span{flex:1;min-width:0;font-size:.85rem;overflow-wrap:anywhere}
+.slot .btn{padding:6px 10px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -134,6 +147,7 @@ footer button{position:relative;background:none;border:0;color:inherit;padding:6
  <div class="item"><b>Ukuran font</b><div class="step"><button class="btn alt" id="minus" aria-label="Perkecil">A−</button><span id="size"></span><button class="btn alt" id="plus" aria-label="Perbesar">A+</button></div></div>
  <div class="item"><b>Pengelola</b><button class="btn wide" id="adminBtn"></button></div>
 </div></div>
+<div id="promo"></div>
 <div id="filters">
  <input type="search" id="search" placeholder="Cari berita..." aria-label="Cari berita">
  <div class="chips" id="sorts" aria-label="Urutkan berita"></div>
@@ -146,8 +160,18 @@ footer button{position:relative;background:none;border:0;color:inherit;padding:6
  <div><h4>Kategori</h4><div class="links"><button data-tab="Rekomendasi">Rekomendasi</button><button data-tab="Internasional">Internasional</button><button data-tab="Nasional">Nasional</button><button data-tab="Ekonomi">Ekonomi</button><button data-tab="Teknologi">Teknologi</button><button data-tab="Hukum">Hukum</button><button data-tab="Politik">Politik</button><button data-tab="Hiburan">Hiburan</button><button data-tab="Olahraga">Olahraga</button><button data-tab="Pendidikan">Pendidikan</button></div></div>
  <div><h4>Contact</h4><address><p>Address: Old Road, No. 385, Mangga District, Ruba City.</p><p>Telp: <a href="tel:+2025450044">+202-5450-044</a></p></address></div>
 </div>
-<div class="copy">© 2026 Anta News. Hak cipta dilindungi. Versi 1.3</div>
+<div class="copy">© 2026 Anta News. Hak cipta dilindungi. Versi 1.4</div>
 </footer>
+<dialog id="media">
+ <form id="mediaForm">
+  <b id="mTitle"></b>
+  <label for="mFile">Pilih gambar</label><input type="file" id="mFile" accept="image/*">
+  <label for="mUrl">atau URL gambar</label><input id="mUrl">
+  <label for="mCap">Keterangan (opsional)</label><input id="mCap">
+  <label for="mLink">Link tujuan (opsional)</label><input id="mLink" placeholder="https://">
+  <div class="row"><button type="button" class="btn alt" id="mCancel">Batal</button><button class="btn" id="mSave">Simpan</button></div>
+ </form>
+</dialog>
 <dialog id="login">
  <form method="dialog" id="loginForm">
   <label for="email">Email Admin</label>
@@ -185,7 +209,8 @@ const Store = {
 
 let news = [], mark = "Sumber: Anta News", loaded = false, loadError = "";
 let tab = "Rekomendasi", admin = false, openId = null, editId = null;
-let listY = 0;
+let listY = 0, manage = false, slides = {}, banner = null, slot = "", promoHTML = "";
+const SLOTS = [1,2,3,4,5,6,7,8,9].map(i=>"slide"+i);
 let query = "", sort = "Terbaru", fcat = "";
 
 /* ===== BANTUAN ===== */
@@ -224,7 +249,8 @@ function render(){
   $("tabs").scrollLeft = pos;
   const m = $("main");
   const n = news.find(x=>x.id===openId);
-  $("filters").hidden = !!n;
+  $("filters").hidden = !!n || (manage && admin);
+  renderPromo(!n && !query && !(manage && admin));
   const chip = (attr,val,label,on) => `<button data-${attr}="${val}" class="${on?"on":""}" aria-pressed="${on}">${label}</button>`;
   $("sorts").innerHTML = ["Populer","Terbaru","Terlama"].map(x=>chip("sort",x,x,x===sort)).join("");
   // Filter kategori hanya dipakai di Rekomendasi dan saat mencari
@@ -246,6 +272,7 @@ function render(){
       ${related.length?`<section class="related"><h3>Berita lainnya</h3>${related.map(x=>`<button class="mini" data-read="${x.id}">${photo(x)||`<span class="pic blank">Anta</span>`}<span><b>${esc(x.title)}</b><span class="meta">${when(x.time)}</span></span></button>`).join("")}</section>`:""}</div>`;
     return;
   }
+  if(manage && admin){ m.innerHTML = managePage(); return }
   const q = query.toLowerCase();
   const strip = h => new DOMParser().parseFromString(h,"text/html").body.textContent;
   const list = news.filter(x => q
@@ -258,7 +285,7 @@ function render(){
   // Di urutan Terbaru, rekomendasi terbaru menjadi berita utama
   const hero = !q && sort==="Terbaru" && list.find(x=>x.rec);
   const ordered = hero ? [hero, ...list.filter(x=>x!==hero)] : list;
-  m.innerHTML = (admin?`<div class="row admin"><button class="btn" data-new><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Buat berita</button><button class="btn alt" data-mark>Atur watermark</button></div>`:"")
+  m.innerHTML = (admin?`<div class="row admin"><button class="btn" data-new><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Buat berita</button><button class="btn alt" data-manage>Carousel &amp; banner</button><button class="btn alt" data-mark>Atur watermark</button></div>`:"")
    + (ordered.length ? `<div class="grid">`+ordered.map((x,i)=>`<article class="${i?"":"hero"}">${photo(x)||`<div class="pic blank">Anta News</div>`}
       <div class="text">${meta(x)}<h2>${esc(x.title)}</h2><p>${esc(x.summary)}</p>
       <div class="actions"><button class="btn" data-read="${x.id}">Baca Selengkapnya</button>
@@ -275,7 +302,7 @@ addEventListener("popstate", e => {
 /* ===== PINDAH TAB ===== */
 function go(t){
   const dir = CATS.indexOf(t) - CATS.indexOf(tab);
-  tab=t; openId=null; query=""; fcat=""; $("search").value=""; render();
+  tab=t; openId=null; manage=false; query=""; fcat=""; $("search").value=""; render();
   const m=$("main"), nav=$("tabs"), on=nav.querySelector(".on");
   m.classList.remove("from-left","from-right"); void m.offsetWidth;
   if(dir) m.classList.add(dir>0?"from-right":"from-left");
@@ -287,7 +314,7 @@ $("main").addEventListener("touchstart", e => {
   start = e.touches.length===1 ? e.touches[0] : null;
 },{passive:true});
 $("main").addEventListener("touchend", e => {
-  if(!start || openId || $("isi")) return;
+  if(!start || openId || manage || $("isi")) return;
   const dx=e.changedTouches[0].clientX-start.clientX, dy=e.changedTouches[0].clientY-start.clientY;
   start=null;
   if(Math.abs(dx)<60 || Math.abs(dx)<Math.abs(dy)*1.5) return;
@@ -295,10 +322,97 @@ $("main").addEventListener("touchend", e => {
   if(next) go(next);
 },{passive:true});
 
+/* ===== CAROUSEL DAN BANNER ===== */
+const linked = (x, cls, inner) => safeUrl(x.link||"")
+  ? `<a class="${cls}" href="${esc(x.link)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="${cls}">${inner}</div>`;
+
+function renderPromo(show){
+  const list = SLOTS.map(k=>slides[k]).filter(Boolean);
+  let h = "";
+  if(tab==="Rekomendasi" && list.length){
+    h += `<div class="slides">${list.map(x=>linked(x,"slide",`<img class="pic" src="${esc(x.img)}" alt="${esc(x.cap)}">${x.cap?`<span>${esc(x.cap)}</span>`:""}`)).join("")}</div>`;
+    if(list.length>1) h += `<div class="dots">${list.map((x,i)=>`<button data-dot="${i}" class="${i?"":"on"}" aria-label="Gambar ${i+1}"></button>`).join("")}</div>`;
+  }
+  if(banner) h += linked(banner,"banner",`<img src="${esc(banner.img)}" alt="${esc(banner.cap||"Banner")}">`);
+  // hanya digambar ulang jika berubah, agar posisi geser tidak kembali ke awal
+  if(h!==promoHTML){
+    promoHTML = h; $("promo").innerHTML = h;
+    const track = $("promo").querySelector(".slides");
+    if(track) track.onscroll = () => {
+      const i = Math.round(track.scrollLeft/track.clientWidth);
+      $("promo").querySelectorAll("[data-dot]").forEach((d,j)=>d.classList.toggle("on",i===j));
+    };
+  }
+  $("promo").hidden = !show || !h;
+}
+const toSlide = i => { const t=$("promo").querySelector(".slides"); t.scrollTo({left:i*t.clientWidth,behavior:"smooth"}) };
+let lastTouch = 0;
+$("promo").addEventListener("pointerdown", () => lastTouch = Date.now());
+setInterval(() => {
+  const t = $("promo").querySelector(".slides");
+  if(!t || $("promo").hidden || document.hidden || Date.now()-lastTouch<8000 || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  toSlide((Math.round(t.scrollLeft/t.clientWidth)+1) % t.children.length);
+},5000);
+
+function managePage(){
+  const row = (key,x,label) => `<div class="slot"><img src="${esc(x.img)}" alt=""><span>${esc(x.cap||label)}</span>
+    <button class="btn alt" data-media="${key}">Ganti</button><button class="btn alt" data-rm="${key}">Hapus</button></div>`;
+  const used = SLOTS.filter(k=>slides[k]), free = SLOTS.find(k=>!slides[k]);
+  return `<div class="full"><button class="btn alt" data-back>Kembali</button>
+    <h2 style="margin-top:16px">Carousel (${used.length}/9)</h2>
+    <p class="meta">Tampil di tab Rekomendasi. Ukuran yang disarankan 16:9.</p>
+    ${used.map((k,i)=>row(k,slides[k],"Gambar "+(i+1))).join("")}
+    ${free?`<button class="btn wide" data-media="${free}">Tambah gambar</button>`:""}
+    <h2 style="margin-top:24px">Banner</h2>
+    <p class="meta">Tampil di atas daftar berita. Disarankan gambar memanjang, misalnya 4:1.</p>
+    ${banner?row("banner",banner,"Banner"):`<button class="btn wide" data-media="banner">Pasang banner</button>`}</div>`;
+}
+
+function openMedia(key){
+  slot = key;
+  const x = (key==="banner" ? banner : slides[key]) || {};
+  $("mediaForm").reset();
+  $("mTitle").textContent = key==="banner" ? "Banner" : "Gambar carousel";
+  $("mUrl").value = x.img||""; $("mCap").value = x.cap||""; $("mLink").value = x.link||"";
+  $("media").showModal();
+}
+
+// Perkecil gambar sebelum disimpan
+function shrink(file, done){
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"), r = Math.min(1, 1200/img.width);
+    c.width = img.width*r; c.height = img.height*r;
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(img.src);
+    done(c.toDataURL("image/jpeg",.75));
+  };
+  img.onerror = () => alert("File ini tidak bisa dibaca sebagai gambar.");
+  img.src = URL.createObjectURL(file);
+}
+$("mFile").onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  $("mSave").disabled = true;
+  shrink(f, data => { $("mUrl").value=data; $("mSave").disabled=false });
+};
+$("mCancel").onclick = () => $("media").close();
+$("mediaForm").onsubmit = async e => {
+  e.preventDefault();
+  const data = {img:$("mUrl").value.trim(), cap:$("mCap").value.trim(), link:$("mLink").value.trim()};
+  if(!data.img) return alert("Pilih gambar atau isi URL gambar.");
+  if(data.link && !safeUrl(data.link)) return alert("Link harus diawali http:// atau https://");
+  if(new Blob([JSON.stringify(data)]).size > 900000) return alert("Gambar terlalu besar.");
+  $("mSave").disabled = true;
+  try{ await db.collection("settings").doc(slot).set(data); $("media").close() }
+  catch(err){ fail(err) }
+  $("mSave").disabled = false;
+};
+
 /* ===== EDITOR ADMIN ===== */
 function editor(n){
   editId = n?.id ?? null;
   $("filters").hidden = true;
+  $("promo").hidden = true;
   n = n || {title:"",summary:"",body:"",cat:"Nasional",rec:false,author:"",img:"",cap:""};
   $("main").innerHTML = `<div class="full"><h2>${editId?"Sunting berita":"Buat berita"}</h2>
   <label>Judul</label><input id="judul" value="${esc(n.title)}">
@@ -382,9 +496,13 @@ document.addEventListener("click", e => {
   else if("fcat" in d){ fcat=d.fcat; render() }
   else if("back" in d){
     if(openId && history.state?.id) history.back();
-    else { openId=null; render() }
+    else { openId=null; manage=false; render() }
   }
   else if("new" in d) editor();
+  else if("manage" in d){ manage=true; render(); scrollTo(0,0) }
+  else if(d.media) openMedia(d.media);
+  else if(d.rm){ if(confirm("Hapus gambar ini?")) db.collection("settings").doc(d.rm).delete().catch(fail) }
+  else if(d.dot){ lastTouch=Date.now(); toSlide(+d.dot) }
   else if(d.edit) editor(news.find(x=>x.id===d.edit));
   else if(d.del){ if(confirm("Hapus berita ini?")) newsCol.doc(d.del).delete().catch(fail) }
   else if("mark" in d){ const t=prompt("Teks watermark tersembunyi:",mark); if(t!==null) siteDoc.set({mark:t.trim()},{merge:true}).catch(fail) }
@@ -412,7 +530,7 @@ function size(v){ v=Math.min(22,Math.max(13,+v)); $("size").textContent=v+" px";
 
 $("burger").onclick = () => $("menu").hidden = !$("menu").hidden;
 $("logo").onclick = () => go("Rekomendasi");
-$("search").oninput = e => { query=e.target.value.trim(); openId=null; if($("isi")) return; render() };
+$("search").oninput = e => { query=e.target.value.trim(); openId=null; manage=false; if($("isi")) return; render() };
 $("themeBtn").onclick = () => theme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 $("minus").onclick = () => size(Store.get("size",16)-1);
 $("plus").onclick = () => size(+Store.get("size",16)+1);
@@ -441,7 +559,13 @@ newsCol.onSnapshot(snap => {
   news = snap.docs.map(d => ({...d.data(), id:d.id}));
   loaded = true; loadError = ""; refresh();
 }, e => { loadError = "Berita gagal dimuat ("+e.code+"). Periksa Rules Firestore."; refresh() });
-siteDoc.onSnapshot(d => { if(d.exists) mark = d.data().mark ?? mark }, console.warn);
+db.collection("settings").onSnapshot(snap => {
+  const all = Object.fromEntries(snap.docs.map(d=>[d.id,d.data()]));
+  mark = all.site?.mark ?? mark;
+  banner = all.banner || null;
+  slides = Object.fromEntries(SLOTS.filter(k=>all[k]).map(k=>[k,all[k]]));
+  refresh();
+}, console.warn);
 
 theme(Store.get("theme","light")); size(Store.get("size",16)); adminLabel(); render();
 </script>
