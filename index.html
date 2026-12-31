@@ -136,6 +136,9 @@ footer button{position:relative;background:none;border:0;color:inherit;padding:6
 .slot span{flex:1;min-width:0;font-size:.85rem;overflow-wrap:anywhere}
 .slot .btn{padding:6px 10px}
 #adminTools .btn{margin-top:8px}
+.saved .ic{fill:currentColor}
+.saved{color:var(--link)}
+.more{display:flex;margin:16px auto 0;min-width:220px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -148,6 +151,7 @@ footer button{position:relative;background:none;border:0;color:inherit;padding:6
  <div class="head"><h3>Menu</h3><button class="btn alt" id="close" aria-label="Tutup menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <div class="item"><b>Tema website</b><button class="btn alt wide" id="themeBtn"></button></div>
  <div class="item"><b>Ukuran font</b><div class="step"><button class="btn alt" id="minus" aria-label="Perkecil">A−</button><span id="size"></span><button class="btn alt" id="plus" aria-label="Perbesar">A+</button></div></div>
+ <div class="item"><b>Koleksi</b><button class="btn alt wide" id="savedBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Berita tersimpan</button></div>
  <div class="item"><b>Pengelola</b><button class="btn wide" id="adminBtn"></button>
   <div id="adminTools" hidden>
    <button class="btn alt wide" data-new><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Buat Berita</button>
@@ -169,7 +173,7 @@ footer button{position:relative;background:none;border:0;color:inherit;padding:6
  <div><h4>Kategori</h4><div class="links"><button data-tab="Rekomendasi">Rekomendasi</button><button data-tab="Internasional">Internasional</button><button data-tab="Nasional">Nasional</button><button data-tab="Ekonomi">Ekonomi</button><button data-tab="Teknologi">Teknologi</button><button data-tab="Hukum">Hukum</button><button data-tab="Politik">Politik</button><button data-tab="Hiburan">Hiburan</button><button data-tab="Olahraga">Olahraga</button><button data-tab="Pendidikan">Pendidikan</button></div></div>
  <div><h4>Contact</h4><address><p>Address: Old Road, No. 385, Mangga District, Ruba City.</p><p>Telp: <a href="tel:+2025450044">+202-5450-044</a></p></address></div>
 </div>
-<div class="copy">© 2026 Anta News. Hak cipta dilindungi. Versi 1.4</div>
+<div class="copy">© 2026 Anta News. Hak cipta dilindungi. Versi 1.5</div>
 </footer>
 <dialog id="media">
  <form id="mediaForm">
@@ -218,6 +222,11 @@ const Store = {
 
 let news = [], mark = "Sumber: Anta News", loaded = false, loadError = "";
 let tab = "Rekomendasi", admin = false, openId = null, editId = null;
+const fromHash = () => location.hash.startsWith("#berita-") ? location.hash.slice(8) : null;
+let saved = Store.get("saved",[]), savedView = false, limit = 6;
+const saveBtn = id => { const on=saved.includes(id);
+  return `<button class="btn alt ${on?"saved":""}" data-keep="${id}" aria-pressed="${on}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>${on?"Tersimpan":"Simpan"}</button>` };
+const shareBtn = id => `<button class="btn alt" data-share="${id}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Bagikan</button>`;
 let listY = 0, manage = false, slides = {}, banner = null, slot = "", promoHTML = "";
 const SLOTS = [1,2,3,4,5,6,7,8,9].map(i=>"slide"+i);
 let query = "", sort = "Terbaru", fcat = "";
@@ -258,8 +267,10 @@ function render(){
   $("tabs").scrollLeft = pos;
   const m = $("main");
   const n = news.find(x=>x.id===openId);
-  $("filters").hidden = !!n || (manage && admin);
-  renderPromo(!n && !query && !(manage && admin));
+  if(loaded && openId && !n) openId=null; // link ke berita yang sudah dihapus
+  if(loaded && !openId && fromHash()) try{ history.replaceState(null,"",location.pathname+location.search) }catch{}
+  $("filters").hidden = !!n || savedView || (manage && admin);
+  renderPromo(!n && !query && !savedView && !(manage && admin));
   const chip = (attr,val,label,on) => `<button data-${attr}="${val}" class="${on?"on":""}" aria-pressed="${on}">${label}</button>`;
   $("sorts").innerHTML = ["Populer","Terbaru","Terlama"].map(x=>chip("sort",x,x,x===sort)).join("");
   // Filter kategori hanya dipakai di Rekomendasi dan saat mencari
@@ -277,6 +288,7 @@ function render(){
         <div class="meta">${Math.max(1,Math.ceil(words/200))} menit baca, dilihat ${(n.views||0).toLocaleString("id-ID")} kali</div></div></div>
       ${n.img?`<figure>${photo(n)}<figcaption>${esc(n.cap)}</figcaption></figure>`:""}
       <div id="body">${clean(n.body)}</div>
+      <div class="row">${saveBtn(n.id)}${shareBtn(n.id)}</div>
       ${admin?`<div class="row"><button class="btn alt" data-edit="${n.id}">Sunting</button><button class="btn alt" data-del="${n.id}">Hapus</button></div>`:""}</div>
       ${related.length?`<section class="related"><h3>Berita lainnya</h3>${related.map(x=>`<button class="mini" data-read="${x.id}">${photo(x)||`<span class="pic blank">Anta</span>`}<span><b>${esc(x.title)}</b><span class="meta">${when(x.time)}</span></span></button>`).join("")}</section>`:""}</div>`;
     return;
@@ -294,24 +306,37 @@ function render(){
   // Di urutan Terbaru, rekomendasi terbaru menjadi berita utama
   const hero = !q && sort==="Terbaru" && list.find(x=>x.rec);
   const ordered = hero ? [hero, ...list.filter(x=>x!==hero)] : list;
-  m.innerHTML = ''
-   + (ordered.length ? `<div class="grid">`+ordered.map((x,i)=>`<article class="${i?"":"hero"}">${photo(x)||`<div class="pic blank">Anta News</div>`}
+  const shown = savedView ? news.filter(x=>saved.includes(x.id)).sort((a,b)=>b.time-a.time) : ordered;
+  m.innerHTML = (savedView?`<div class="row" style="margin:0 0 16px"><button class="btn alt" data-back>Kembali</button></div><h2>Berita tersimpan</h2>`:"")
+   + (shown.length ? `<div class="grid">`+shown.slice(0,limit).map((x,i)=>`<article class="${i?"":"hero"}">${photo(x)||`<div class="pic blank">Anta News</div>`}
       <div class="text">${meta(x)}<h2>${esc(x.title)}</h2><p>${esc(x.summary)}</p>
       <div class="actions"><button class="btn" data-read="${x.id}">Baca Selengkapnya</button>
-      ${admin?`<button class="btn alt" data-edit="${x.id}">Sunting</button><button class="btn alt" data-del="${x.id}">Hapus</button>`:""}</div></div></article>`).join("")+`</div>`
-   : `<div class="full">${loadError ? esc(loadError) : !loaded ? "Memuat berita..." : query ? "Tidak ada berita yang cocok. Coba kata kunci atau kategori lain." : "Belum ada berita di kategori ini."}</div>`);
+      ${saveBtn(x.id)}${shareBtn(x.id)}
+      ${admin?`<button class="btn alt" data-edit="${x.id}">Sunting</button><button class="btn alt" data-del="${x.id}">Hapus</button>`:""}</div></div></article>`).join("")+`</div>`+(shown.length>limit?`<button class="btn alt more" data-more>Muat lebih banyak</button>`:"")
+   : `<div class="full">${loadError ? esc(loadError) : !loaded ? "Memuat berita..." : savedView ? "Belum ada berita tersimpan. Tekan Simpan pada berita." : query ? "Tidak ada berita yang cocok. Coba kata kunci atau kategori lain." : "Belum ada berita di kategori ini."}</div>`);
 }
 
 // Tombol kembali di HP kembali ke berita sebelumnya atau ke daftar
 addEventListener("popstate", e => {
-  openId = e.state?.id ?? null; render();
+  openId = e.state?.id ?? fromHash(); render();
   scrollTo(0, openId ? 0 : listY);
 });
+
+/* ===== BAGIKAN ===== */
+async function share(id){
+  const x = news.find(n=>n.id===id); if(!x) return;
+  if(!location.protocol.startsWith("http")) return alert("Link bisa dibagikan setelah situs online (misalnya di GitHub Pages).");
+  const url = location.origin+location.pathname+"#berita-"+id;
+  try{
+    if(navigator.share) await navigator.share({title:x.title, url});
+    else { await navigator.clipboard.writeText(url); alert("Link berita disalin.") }
+  }catch(e){ if(e.name!=="AbortError") prompt("Salin link berita ini:",url) }
+}
 
 /* ===== PINDAH TAB ===== */
 function go(t){
   const dir = CATS.indexOf(t) - CATS.indexOf(tab);
-  tab=t; openId=null; manage=false; query=""; fcat=""; $("search").value=""; render();
+  tab=t; openId=null; manage=false; savedView=false; limit=6; query=""; fcat=""; $("search").value=""; render();
   const m=$("main"), nav=$("tabs"), on=nav.querySelector(".on");
   m.classList.remove("from-left","from-right"); void m.offsetWidth;
   if(dir) m.classList.add(dir>0?"from-right":"from-left");
@@ -323,7 +348,7 @@ $("main").addEventListener("touchstart", e => {
   start = e.touches.length===1 ? e.touches[0] : null;
 },{passive:true});
 $("main").addEventListener("touchend", e => {
-  if(!start || openId || manage || $("isi")) return;
+  if(!start || openId || manage || savedView || $("isi")) return;
   const dx=e.changedTouches[0].clientX-start.clientX, dy=e.changedTouches[0].clientY-start.clientY;
   start=null;
   if(Math.abs(dx)<60 || Math.abs(dx)<Math.abs(dy)*1.5) return;
@@ -496,23 +521,29 @@ document.addEventListener("click", e => {
   if(e.target.id==="menu") $("menu").hidden = true;
   const b = e.target.closest("button"); if(!b) return;
   const d = b.dataset;
-  if(b.closest("#adminTools")){ $("menu").hidden=true; if(!("mark" in d)){ openId=null; manage=false; scrollTo(0,0) } }
+  if(b.closest("#adminTools")){ $("menu").hidden=true; if(!("mark" in d)){ openId=null; manage=false; savedView=false; scrollTo(0,0) } }
   if(d.tab){ go(d.tab); if(b.closest("footer")) scrollTo(0,0) }
   else if(d.read){
     openId=d.read;
     const x=news.find(x=>x.id===openId);
     if(x && !admin) newsCol.doc(openId).update({views:firebase.firestore.FieldValue.increment(1)}).catch(console.warn); // baca oleh admin tidak dihitung
     if(!history.state?.id) listY=scrollY;
-    try{ history.pushState({id:openId},"") }catch{}
+    try{ history.pushState({id:openId},"","#berita-"+openId) }catch{}
     render(); scrollTo(0,0);
   }
-  else if(d.sort){ sort=d.sort; render() }
-  else if("fcat" in d){ fcat=d.fcat; render() }
+  else if(d.sort){ sort=d.sort; limit=6; render() }
+  else if("fcat" in d){ fcat=d.fcat; limit=6; render() }
   else if("back" in d){
     if(openId && history.state?.id) history.back();
-    else { openId=null; manage=false; render() }
+    else { if(!openId) savedView=false; openId=null; manage=false; render() }
   }
   else if("new" in d) editor();
+  else if(d.keep){
+    saved = saved.includes(d.keep) ? saved.filter(i=>i!==d.keep) : [...saved, d.keep];
+    Store.set("saved",saved); const y=scrollY; render(); scrollTo(0,y);
+  }
+  else if(d.share) share(d.share);
+  else if("more" in d){ limit+=6; render() }
   else if("manage" in d){ manage=true; render(); scrollTo(0,0) }
   else if(d.media) openMedia(d.media);
   else if(d.rm){ if(confirm("Hapus gambar ini?")) db.collection("settings").doc(d.rm).delete().catch(fail) }
@@ -544,10 +575,14 @@ function size(v){ v=Math.min(22,Math.max(13,+v)); $("size").textContent=v+" px";
 
 $("burger").onclick = () => $("menu").hidden = !$("menu").hidden;
 $("logo").onclick = () => go("Rekomendasi");
-$("search").oninput = e => { query=e.target.value.trim(); openId=null; manage=false; if($("isi")) return; render() };
+$("search").oninput = e => { query=e.target.value.trim(); openId=null; manage=false; savedView=false; limit=6; if($("isi")) return; render() };
 $("themeBtn").onclick = () => theme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 $("minus").onclick = () => size(Store.get("size",16)-1);
 $("plus").onclick = () => size(+Store.get("size",16)+1);
+$("savedBtn").onclick = () => {
+  if($("isi") && !confirm("Tinggalkan editor? Tulisan belum disimpan.")) return;
+  $("menu").hidden=true; openId=null; manage=false; savedView=true; limit=6; query=""; $("search").value=""; render(); scrollTo(0,0);
+};
 $("close").onclick = () => $("menu").hidden = true;
 $("today").textContent = new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 $("adminBtn").onclick = () => {
@@ -569,7 +604,13 @@ $("loginForm").onsubmit = async e => {
 /* ===== SINKRON DENGAN FIREBASE ===== */
 const refresh = () => { if(!$("isi")) render() }; // jangan timpa editor yang sedang diisi
 auth.onAuthStateChanged(u => { admin=!!u; adminLabel(); refresh() });
+openId = fromHash();
+let counted = false;
 newsCol.onSnapshot(snap => {
+  if(!counted && openId && snap.docs.some(d=>d.id===openId)){
+    counted = true;
+    if(!auth.currentUser) newsCol.doc(openId).update({views:firebase.firestore.FieldValue.increment(1)}).catch(console.warn);
+  }
   news = snap.docs.map(d => ({...d.data(), id:d.id}));
   loaded = true; loadError = ""; refresh();
 }, e => { loadError = "Berita gagal dimuat ("+e.code+"). Periksa Rules Firestore."; refresh() });
