@@ -146,34 +146,44 @@ footer button{position:relative;background:none;border:0;color:inherit;padding:6
  <div><h4>Kategori</h4><div class="links"><button data-tab="Rekomendasi">Rekomendasi</button><button data-tab="Internasional">Internasional</button><button data-tab="Nasional">Nasional</button><button data-tab="Ekonomi">Ekonomi</button><button data-tab="Teknologi">Teknologi</button><button data-tab="Hukum">Hukum</button><button data-tab="Politik">Politik</button><button data-tab="Hiburan">Hiburan</button><button data-tab="Olahraga">Olahraga</button><button data-tab="Pendidikan">Pendidikan</button></div></div>
  <div><h4>Contact</h4><address><p>Address: Old Road, No. 385, Mangga District, Ruba City.</p><p>Telp: <a href="tel:+2025450044">+202-5450-044</a></p></address></div>
 </div>
-<div class="copy">© 2026 Anta News. Hak cipta dilindungi. Versi 1.2</div>
+<div class="copy">© 2026 Anta News. Hak cipta dilindungi. Versi 1.3</div>
 </footer>
 <dialog id="login">
  <form method="dialog" id="loginForm">
-  <label for="pw">Password Admin</label>
-  <input type="password" id="pw" inputmode="numeric" required>
+  <label for="email">Email Admin</label>
+  <input type="email" id="email" required>
+  <label for="pw">Password</label>
+  <input type="password" id="pw" required>
   <p class="meta" id="err"></p>
   <div class="row"><button type="button" class="btn alt" id="cancel">Batal</button><button class="btn">Masuk</button></div>
  </form>
 </dialog>
 
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore-compat.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+firebase.initializeApp({
+  apiKey: "AIzaSyC8lYpMOo2sISimwVkgMz7xDDpkFVTBA2w",
+  authDomain: "anta-news-e6a66.firebaseapp.com",
+  projectId: "anta-news-e6a66",
+  storageBucket: "anta-news-e6a66.firebasestorage.app",
+  messagingSenderId: "651549537921",
+  appId: "1:651549537921:web:c2865f62bd119477077f80"
+});
+const db = firebase.firestore(), auth = firebase.auth();
+const newsCol = db.collection("news"), siteDoc = db.doc("settings/site");
 const CATS = ["Rekomendasi","Internasional","Nasional","Ekonomi","Teknologi","Hukum","Politik","Hiburan","Olahraga","Pendidikan"];
 
-/* ===== PENYIMPANAN (ganti bagian ini saat memakai Firebase) ===== */
+/* ===== PENGATURAN DI PERANGKAT (tema dan ukuran font) ===== */
 const mem = {};
 const Store = {
   get(k, d){ try{ return JSON.parse(localStorage.getItem("anta_"+k)) ?? d }catch{ return mem[k] ?? d } },
   set(k, v){ mem[k]=v; try{ localStorage.setItem("anta_"+k, JSON.stringify(v)); return true }catch{ return false } }
 };
 
-let news = Store.get("news", null) || [
- {id:1,title:"Contoh: Selamat datang di Anta News",summary:"Ini berita contoh. Sunting atau hapus lewat Admin Mode.",body:"Tekan <b>menu garis tiga</b>, pilih <b>Admin Mode</b>, lalu mulai menulis berita pertama Anda.",cat:"Nasional",rec:true,author:"Redaksi",img:"",cap:"",time:Date.now()},
- {id:2,title:"Contoh: Berita teknologi kemarin",summary:"Contoh tampilan waktu untuk berita yang terbit kemarin.",body:"Isi berita contoh.",cat:"Teknologi",rec:false,author:"",img:"",cap:"",time:Date.now()-864e5}
-];
-news.forEach(n => n.body = n.body.replace("menu \u2630","menu garis tiga"));
-let mark = Store.get("mark","Sumber: Anta News");
+let news = [], mark = "Sumber: Anta News", loaded = false, loadError = "";
 let tab = "Rekomendasi", admin = false, openId = null, editId = null;
 let listY = 0;
 let query = "", sort = "Terbaru", fcat = "";
@@ -253,7 +263,7 @@ function render(){
       <div class="text">${meta(x)}<h2>${esc(x.title)}</h2><p>${esc(x.summary)}</p>
       <div class="actions"><button class="btn" data-read="${x.id}">Baca Selengkapnya</button>
       ${admin?`<button class="btn alt" data-edit="${x.id}">Sunting</button><button class="btn alt" data-del="${x.id}">Hapus</button>`:""}</div></div></article>`).join("")+`</div>`
-   : `<div class="full">${query ? "Tidak ada berita yang cocok. Coba kata kunci atau kategori lain." : "Belum ada berita di kategori ini."}</div>`);
+   : `<div class="full">${loadError ? esc(loadError) : !loaded ? "Memuat berita..." : query ? "Tidak ada berita yang cocok. Coba kata kunci atau kategori lain." : "Belum ada berita di kategori ini."}</div>`);
 }
 
 // Tombol kembali di HP kembali ke berita sebelumnya atau ke daftar
@@ -336,16 +346,22 @@ function format(cmd){
   }
 }
 
-function save(){
+const fail = e => alert(e.code==="permission-denied"
+  ? "Ditolak Firebase. Pastikan UID_ADMIN di Rules sudah diganti dengan UID akun ini."
+  : "Gagal: "+e.message);
+
+async function save(){
   const data = {title:$("judul").value.trim(), summary:$("rangkum").value.trim(), body:clean($("isi").innerHTML),
     img:$("url").value.trim(), cap:$("cap").value.trim(), author:$("author").value.trim(), cat:$("cat").value, rec:$("rec").checked};
   if(!data.title || !data.summary || !$("isi").textContent.trim()) return alert("Judul, rangkuman, dan isi berita wajib diisi.");
-  const old = news.find(x=>x.id===editId);
-  if(old) Object.assign(old, data);
-  else news.push({id:Date.now(), time:Date.now(), ...data});
-  if(!Store.set("news",news)) alert("Berita hanya tersimpan sementara (penyimpanan penuh atau diblokir).");
-  tab = data.rec ? "Rekomendasi" : data.cat;
-  render();
+  if(new Blob([JSON.stringify(data)]).size > 900000) return alert("Berita terlalu besar. Pakai foto yang lebih kecil.");
+  const btn = document.querySelector("[data-save]");
+  btn.disabled = true; btn.textContent = "Menyimpan...";
+  try{
+    if(editId) await newsCol.doc(editId).update(data);
+    else await newsCol.add({...data, time:Date.now(), views:0});
+    go(data.rec ? "Rekomendasi" : data.cat);
+  }catch(e){ btn.disabled = false; btn.textContent = "Coba lagi"; fail(e) }
 }
 
 /* ===== EVENT ===== */
@@ -355,9 +371,9 @@ document.addEventListener("click", e => {
   const d = b.dataset;
   if(d.tab){ go(d.tab); if(b.closest("footer")) scrollTo(0,0) }
   else if(d.read){
-    openId=+d.read;
+    openId=d.read;
     const x=news.find(x=>x.id===openId);
-    if(x && !admin){ x.views=(x.views||0)+1; Store.set("news",news) } // baca oleh admin tidak dihitung
+    if(x && !admin) newsCol.doc(openId).update({views:firebase.firestore.FieldValue.increment(1)}).catch(console.warn); // baca oleh admin tidak dihitung
     if(!history.state?.id) listY=scrollY;
     try{ history.pushState({id:openId},"") }catch{}
     render(); scrollTo(0,0);
@@ -369,9 +385,9 @@ document.addEventListener("click", e => {
     else { openId=null; render() }
   }
   else if("new" in d) editor();
-  else if(d.edit) editor(news.find(x=>x.id===+d.edit));
-  else if(d.del){ if(confirm("Hapus berita ini?")){ news=news.filter(x=>x.id!==+d.del); Store.set("news",news); render() } }
-  else if("mark" in d){ const t=prompt("Teks watermark tersembunyi:",mark); if(t!==null){ mark=t.trim(); Store.set("mark",mark) } }
+  else if(d.edit) editor(news.find(x=>x.id===d.edit));
+  else if(d.del){ if(confirm("Hapus berita ini?")) newsCol.doc(d.del).delete().catch(fail) }
+  else if("mark" in d){ const t=prompt("Teks watermark tersembunyi:",mark); if(t!==null) siteDoc.set({mark:t.trim()},{merge:true}).catch(fail) }
   else if(d.cmd) format(d.cmd);
   else if("save" in d) save();
 });
@@ -404,14 +420,28 @@ $("close").onclick = () => $("menu").hidden = true;
 $("today").textContent = new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 $("adminBtn").onclick = () => {
   $("menu").hidden = true;
-  if(admin){ admin=false; adminLabel(); render() }
+  if(admin) auth.signOut();
   else { $("pw").value=""; $("err").textContent=""; $("login").showModal() }
 };
 $("cancel").onclick = () => $("login").close();
-$("loginForm").onsubmit = e => {
-  if($("pw").value!=="334455"){ e.preventDefault(); $("err").textContent="Password salah. Coba lagi."; return }
-  admin=true; openId=null; adminLabel(); render();
+$("loginForm").onsubmit = async e => {
+  e.preventDefault();
+  $("err").textContent = "Memeriksa...";
+  try{
+    await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    await auth.signInWithEmailAndPassword($("email").value.trim(), $("pw").value);
+    $("login").close();
+  }catch{ $("err").textContent = "Login gagal. Periksa email, password, dan koneksi." }
 };
+
+/* ===== SINKRON DENGAN FIREBASE ===== */
+const refresh = () => { if(!$("isi")) render() }; // jangan timpa editor yang sedang diisi
+auth.onAuthStateChanged(u => { admin=!!u; adminLabel(); refresh() });
+newsCol.onSnapshot(snap => {
+  news = snap.docs.map(d => ({...d.data(), id:d.id}));
+  loaded = true; loadError = ""; refresh();
+}, e => { loadError = "Berita gagal dimuat ("+e.code+"). Periksa Rules Firestore."; refresh() });
+siteDoc.onSnapshot(d => { if(d.exists) mark = d.data().mark ?? mark }, console.warn);
 
 theme(Store.get("theme","light")); size(Store.get("size",16)); adminLabel(); render();
 </script>
