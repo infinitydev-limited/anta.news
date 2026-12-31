@@ -495,8 +495,8 @@ async function save(){
 document.addEventListener("click", e => {
   if(e.target.id==="menu") $("menu").hidden = true;
   const b = e.target.closest("button"); if(!b) return;
-  if(b.closest("#adminTools")){ $("menu").hidden=true; if(!("mark" in d)){ openId=null; manage=false; scrollTo(0,0) } }
   const d = b.dataset;
+  if(b.closest("#adminTools")){ $("menu").hidden=true; if(!("mark" in d)){ openId=null; manage=false; scrollTo(0,0) } }
   if(d.tab){ go(d.tab); if(b.closest("footer")) scrollTo(0,0) }
   else if(d.read){
     openId=d.read;
