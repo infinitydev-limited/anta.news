@@ -128,7 +128,9 @@ footer button{position:relative;background:none;border:0;color:inherit;padding:6
 .dots button{width:24px;height:24px;border:0;background:none;padding:0}
 .dots button::before{content:"";display:block;width:8px;height:8px;margin:auto;border-radius:9px;background:var(--line)}
 .dots button.on::before{width:20px;background:var(--red)}
-.banner img{display:block;width:100%;height:auto;max-height:220px;object-fit:cover;border-radius:12px;margin-top:8px}
+#banner{width:100%}
+.banner{display:block}
+.banner img{display:block;width:100%;height:auto}
 .slot{display:flex;gap:10px;align-items:center;margin:10px 0}
 .slot img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
 .slot span{flex:1;min-width:0;font-size:.85rem;overflow-wrap:anywhere}
@@ -147,6 +149,7 @@ footer button{position:relative;background:none;border:0;color:inherit;padding:6
  <div class="item"><b>Ukuran font</b><div class="step"><button class="btn alt" id="minus" aria-label="Perkecil">A−</button><span id="size"></span><button class="btn alt" id="plus" aria-label="Perbesar">A+</button></div></div>
  <div class="item"><b>Pengelola</b><button class="btn wide" id="adminBtn"></button></div>
 </div></div>
+<div id="banner"></div>
 <div id="filters">
  <input type="search" id="search" placeholder="Cari berita..." aria-label="Cari berita">
  <div class="chips" id="sorts" aria-label="Urutkan berita"></div>
@@ -333,7 +336,6 @@ function renderPromo(show){
     h += `<div class="slides">${list.map(x=>linked(x,"slide",`<img class="pic" src="${esc(x.img)}" alt="${esc(x.cap)}">${x.cap?`<span>${esc(x.cap)}</span>`:""}`)).join("")}</div>`;
     if(list.length>1) h += `<div class="dots">${list.map((x,i)=>`<button data-dot="${i}" class="${i?"":"on"}" aria-label="Gambar ${i+1}"></button>`).join("")}</div>`;
   }
-  if(banner) h += linked(banner,"banner",`<img src="${esc(banner.img)}" alt="${esc(banner.cap||"Banner")}">`);
   // hanya digambar ulang jika berubah, agar posisi geser tidak kembali ke awal
   if(h!==promoHTML){
     promoHTML = h; $("promo").innerHTML = h;
@@ -344,6 +346,10 @@ function renderPromo(show){
     };
   }
   $("promo").hidden = !show || !h;
+  // banner terpisah: selebar layar, tepat di bawah navbar
+  const b = banner ? linked(banner,"banner",`<img src="${esc(banner.img)}" alt="${esc(banner.cap||"Banner")}">`) : "";
+  if($("banner").innerHTML!==b) $("banner").innerHTML = b;
+  $("banner").hidden = !show || !b;
 }
 const toSlide = i => { const t=$("promo").querySelector(".slides"); t.scrollTo({left:i*t.clientWidth,behavior:"smooth"}) };
 let lastTouch = 0;
@@ -364,7 +370,7 @@ function managePage(){
     ${used.map((k,i)=>row(k,slides[k],"Gambar "+(i+1))).join("")}
     ${free?`<button class="btn wide" data-media="${free}">Tambah gambar</button>`:""}
     <h2 style="margin-top:24px">Banner</h2>
-    <p class="meta">Tampil di atas daftar berita. Disarankan gambar memanjang, misalnya 4:1.</p>
+    <p class="meta">Tampil selebar layar di bawah navbar. Disarankan gambar memanjang, misalnya 4:1.</p>
     ${banner?row("banner",banner,"Banner"):`<button class="btn wide" data-media="banner">Pasang banner</button>`}</div>`;
 }
 
@@ -413,6 +419,7 @@ function editor(n){
   editId = n?.id ?? null;
   $("filters").hidden = true;
   $("promo").hidden = true;
+  $("banner").hidden = true;
   n = n || {title:"",summary:"",body:"",cat:"Nasional",rec:false,author:"",img:"",cap:""};
   $("main").innerHTML = `<div class="full"><h2>${editId?"Sunting berita":"Buat berita"}</h2>
   <label>Judul</label><input id="judul" value="${esc(n.title)}">
