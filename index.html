@@ -135,6 +135,7 @@ footer button{position:relative;background:none;border:0;color:inherit;padding:6
 .slot img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
 .slot span{flex:1;min-width:0;font-size:.85rem;overflow-wrap:anywhere}
 .slot .btn{padding:6px 10px}
+#adminTools .btn{margin-top:8px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -147,7 +148,12 @@ footer button{position:relative;background:none;border:0;color:inherit;padding:6
  <div class="head"><h3>Menu</h3><button class="btn alt" id="close" aria-label="Tutup menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <div class="item"><b>Tema website</b><button class="btn alt wide" id="themeBtn"></button></div>
  <div class="item"><b>Ukuran font</b><div class="step"><button class="btn alt" id="minus" aria-label="Perkecil">A−</button><span id="size"></span><button class="btn alt" id="plus" aria-label="Perbesar">A+</button></div></div>
- <div class="item"><b>Pengelola</b><button class="btn wide" id="adminBtn"></button></div>
+ <div class="item"><b>Pengelola</b><button class="btn wide" id="adminBtn"></button>
+  <div id="adminTools" hidden>
+   <button class="btn alt wide" data-new><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Buat Berita</button>
+   <button class="btn alt wide" data-manage>Carousel &amp; banner</button>
+   <button class="btn alt wide" data-mark>Atur watermark</button>
+  </div></div>
 </div></div>
 <div id="banner"></div>
 <div id="filters">
@@ -288,7 +294,7 @@ function render(){
   // Di urutan Terbaru, rekomendasi terbaru menjadi berita utama
   const hero = !q && sort==="Terbaru" && list.find(x=>x.rec);
   const ordered = hero ? [hero, ...list.filter(x=>x!==hero)] : list;
-  m.innerHTML = (admin?`<div class="row admin"><button class="btn" data-new><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Buat berita</button><button class="btn alt" data-manage>Carousel &amp; banner</button><button class="btn alt" data-mark>Atur watermark</button></div>`:"")
+  m.innerHTML = ''
    + (ordered.length ? `<div class="grid">`+ordered.map((x,i)=>`<article class="${i?"":"hero"}">${photo(x)||`<div class="pic blank">Anta News</div>`}
       <div class="text">${meta(x)}<h2>${esc(x.title)}</h2><p>${esc(x.summary)}</p>
       <div class="actions"><button class="btn" data-read="${x.id}">Baca Selengkapnya</button>
@@ -489,6 +495,7 @@ async function save(){
 document.addEventListener("click", e => {
   if(e.target.id==="menu") $("menu").hidden = true;
   const b = e.target.closest("button"); if(!b) return;
+  if(b.closest("#adminTools")){ $("menu").hidden=true; if(!("mark" in d)){ openId=null; manage=false; scrollTo(0,0) } }
   const d = b.dataset;
   if(d.tab){ go(d.tab); if(b.closest("footer")) scrollTo(0,0) }
   else if(d.read){
@@ -532,7 +539,7 @@ function theme(t){
   $("themeBtn").innerHTML = t==="dark" ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>Ganti ke terang' : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z"/></svg>Ganti ke gelap';
   Store.set("theme",t);
 }
-function adminLabel(){ $("adminBtn").innerHTML = admin ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 017.5-2"/></svg>Keluar Admin Mode' : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Admin Mode' }
+function adminLabel(){ $("adminTools").hidden = !admin; $("adminBtn").innerHTML = admin ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 017.5-2"/></svg>Keluar Admin Mode' : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Admin Mode' }
 function size(v){ v=Math.min(22,Math.max(13,+v)); $("size").textContent=v+" px"; document.documentElement.style.setProperty("--fs",v+"px"); Store.set("size",v) }
 
 $("burger").onclick = () => $("menu").hidden = !$("menu").hidden;
